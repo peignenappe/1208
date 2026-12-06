@@ -67,13 +67,16 @@ init:
     lda #>str_menu
     sta ptr_cursor+1
 
+    lda #0
+    sta sys_item
+    sta sys_key
+    in
+
 menu:
     lda #<str_menu
     sta ptr_cursor
     jsr print
-    in
-    lda #0
-    sta sys_item
+    lda sys_item
     jmp menu_update
 menu_loop:
     sei
@@ -300,8 +303,9 @@ game_over:
     jsr long_delay
     lda #0
     sta sys_item
-    jmp gmov_update
+    sta sys_key
     in
+    jmp gmov_update
 gmov_loop:
     sei
     cli
@@ -332,7 +336,7 @@ gmov_click:
     lda sys_item
     jz snake
     cmp #1
-    jz init
+    jz gmov_exit
     jmp gmov_loop
 gmov_update:
     jz gmov_print_restart
@@ -350,6 +354,10 @@ gmov_print:
     sta ptr_cursor
     jsr print
     jmp gmov_loop
+gmov_exit:
+    lda #0
+    sta sys_item
+    jmp menu
 
 
 long_delay:
@@ -518,10 +526,10 @@ isr: ; interrupt service routine
     .byte %10010000, "<     Exit     >", 0
 
 .org str_info_cpu
-    .byte %11000000, "1208c5: made by ", " PeigneNappe9599", 0
+    .byte %11000000, "1208-C7 made by ", " PeigneNappe9599", 0
 
 .org str_info_rom
-    .byte %11000000, "menu.rom   0.1.5", "2026-11-11 23:24", 0
+    .byte %11000000, "menu.rom   0.1.8", "2026-12-02 00:03", 0
 
 .org str_score
     .byte %11000011, "Score: ", 0

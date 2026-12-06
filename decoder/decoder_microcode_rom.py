@@ -13,9 +13,9 @@ from pathlib import Path
 # rom_b2.txt; each file will still contain all 256 addresses.
 OUTPUTS = {
     "ROMs/microcode_rom_1.txt": [
-        "RD_PCH", "RD_PCL", "WR_PCH", "WR_PCL",
+        "RD_PC_H", "RD_PC_L", "WR_PC_H", "WR_PC_L",
         "INC_PC", "WR_VEC", "INC_SP", "DEC_SP",
-        "RD_MAR", "WR_MAH", "WR_MAL", "INC_MA",
+        "RD_MAR", "WR_MAR_H", "WR_MAR_L", "INC_MAR",
         "CLS"   , "RST"   , "HLT"
         ],
     "ROMs/microcode_rom_2.txt": [
@@ -28,10 +28,10 @@ OUTPUTS = {
     # "rom_b2.txt": ["CONTROL_LINE_C"],
 }
 
-FETCH = ["RD_PCH", "RD_PCL", "RD_MEM", "WR_IR", "INC_PC"]
-RD_PC = ["RD_PCH", "RD_PCL"]
-WR_PC = ["WR_PCH", "WR_PCL"]
-WR_MAR = ["WR_MAH", "WR_MAL"]
+FETCH = ["RD_PC_H", "RD_PC_L", "RD_MEM", "WR_IR", "INC_PC"]
+RD_PC = ["RD_PC_H", "RD_PC_L"]
+WR_PC = ["WR_PC_H", "WR_PC_L"]
+WR_MAR = ["WR_MAR_H", "WR_MAR_L"]
 
 # Instruction code -> step -> active control-line names, in ROM A opcode order.
 # Step 0 fetches the instruction; RST resets the step counter.
@@ -87,8 +87,8 @@ INSTRUCTION_STEPS = {
     },
     0b01100: {  # RET / RTI (RTI additionally asserts SET_IE through ROM A)
         0: FETCH,
-        1: ["DEC_SP", "RD_MEM", "WR_PCH"],
-        2: ["DEC_SP", "RD_MEM", "WR_PCL", "SET_IE", "RSTC"]
+        1: ["DEC_SP", "RD_MEM", "WR_PC_H"],
+        2: ["DEC_SP", "RD_MEM", "WR_PC_L", "SET_IE", "RSTC"]
     },
     0b01101: {  # SEC
         0: FETCH,
@@ -105,8 +105,8 @@ INSTRUCTION_STEPS = {
     0b10000: {  # JSR
         0: FETCH,
         1: RD_PC + ["RD_MEM", "WR_TMP", "INC_PC"],
-        2: ["INC_SP", "RD_PCL", "WR_MEM"],
-        3: ["INC_SP", "RD_PCH", "WR_MEM"],
+        2: ["INC_SP", "RD_PC_L", "WR_MEM"],
+        3: ["INC_SP", "RD_PC_H", "WR_MEM"],
         4: ["RD_TMP"] + WR_PC + ["RSTC"],
     },
     0b10001: {  # INP [abs10]
@@ -126,9 +126,9 @@ INSTRUCTION_STEPS = {
     0b10100: {  # STA [ptr]
         0: FETCH,
         1: RD_PC + ["RD_MEM"] + WR_MAR + ["INC_PC"],
-        2: ["RD_MAR", "RD_MEM", "WR_TMP", "INC_MA"],
-        3: ["RD_MAR", "RD_MEM", "WR_MAH"],
-        4: ["RD_TMP", "WR_MAL"],
+        2: ["RD_MAR", "RD_MEM", "WR_TMP", "INC_MAR"],
+        3: ["RD_MAR", "RD_MEM", "WR_MAR_H"],
+        4: ["RD_TMP", "WR_MAR_L"],
         5: ["RD_MAR", "RD_ACC", "WR_MEM", "RSTC"],
     },
     0b10101: {  # LDA [abs]
@@ -139,9 +139,9 @@ INSTRUCTION_STEPS = {
     0b10110: {  # LDA [ptr]
         0: FETCH,
         1: RD_PC + ["RD_MEM"] + WR_MAR + ["INC_PC"],
-        2: ["RD_MAR", "RD_MEM", "WR_TMP", "INC_MA"],
-        3: ["RD_MAR", "RD_MEM", "WR_MAH"],
-        4: ["RD_TMP", "WR_MAL"],
+        2: ["RD_MAR", "RD_MEM", "WR_TMP", "INC_MAR"],
+        3: ["RD_MAR", "RD_MEM", "WR_MAR_H"],
+        4: ["RD_TMP", "WR_MAR_L"],
         5: ["RD_MAR", "RD_MEM", "WR_ACC", "UPD_NZ", "RSTC"],
     },
     0b10111: {  # LDA #imm
@@ -157,9 +157,9 @@ INSTRUCTION_STEPS = {
     0b11001: {  # ALU 2 [ptr]
         0: FETCH,
         1: RD_PC + ["RD_MEM"] + WR_MAR + ["INC_PC"],
-        2: ["RD_MAR", "RD_MEM", "WR_TMP", "INC_MA"],
-        3: ["RD_MAR", "RD_MEM", "WR_MAH"],
-        4: ["RD_TMP", "WR_MAL"],
+        2: ["RD_MAR", "RD_MEM", "WR_TMP", "INC_MAR"],
+        3: ["RD_MAR", "RD_MEM", "WR_MAR_H"],
+        4: ["RD_TMP", "WR_MAR_L"],
         5: ["RD_MAR", "RD_MEM", "WR_TMP"],
         6: ["RD_ALU", "WR_ACC", "UPD_C", "UPD_NZ", "RSTC"],
     },
@@ -177,9 +177,9 @@ INSTRUCTION_STEPS = {
     0b11100: {  # CMP [ptr]
         0: FETCH,
         1: RD_PC + ["RD_MEM"] + WR_MAR + ["INC_PC"],
-        2: ["RD_MAR", "RD_MEM", "WR_TMP", "INC_MA"],
-        3: ["RD_MAR", "RD_MEM", "WR_MAH"],
-        4: ["RD_TMP", "WR_MAL"],
+        2: ["RD_MAR", "RD_MEM", "WR_TMP", "INC_MAR"],
+        3: ["RD_MAR", "RD_MEM", "WR_MAR_H"],
+        4: ["RD_TMP", "WR_MAR_L"],
         5: ["RD_MAR", "RD_MEM", "WR_TMP"],
         6: ["RD_ALU", "UPD_C", "UPD_NZ", "RSTC"],
     },
@@ -193,8 +193,8 @@ INSTRUCTION_STEPS = {
         1: ["INC_PC", "RSTC"]
     },
     0b11111: {  # IRQ
-        0: ["INC_SP", "RD_PCL", "WR_MEM", "CLR_IE"],
-        1: ["INC_SP", "RD_PCH", "WR_MEM"],
+        0: ["INC_SP", "RD_PC_L", "WR_MEM", "CLR_IE"],
+        1: ["INC_SP", "RD_PC_H", "WR_MEM"],
         2: ["WR_VEC", "RSTC"]
     },
 }
