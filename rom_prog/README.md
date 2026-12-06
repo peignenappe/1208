@@ -3,11 +3,11 @@
 Convert the assembler's 2048-byte binary image and update the EEPROM JSON with:
 
 ```text
-python -m rom_prog.main program.bin
+python -m rom_prog.main ./programs/demo/demo.bin
 ```
 
 The command writes the converted data into the only `.json` file
-in `1208/chip`; it exits with an error if that directory contains
+in `/chip`; it exits with an error if that directory contains
 zero or multiple JSON files.
 
 DLS built-in **ROM 256x16** or **EEPROM 256x16** chips in the container

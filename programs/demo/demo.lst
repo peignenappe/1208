@@ -1,0 +1,504 @@
+0800                    .equ ptr_data,          $000
+0800                    .equ ptr_pixel,         $002
+0800                    .equ ptr_cursor,        $004
+0800                    .equ idx_tail,          $010
+0800                    .equ idx_head,          $012
+0800                    .equ sys_key,           $018
+0800                    .equ sys_item,          $019
+0800                    .equ snk_direction,     $020
+0800                    .equ snk_apple_pos,     $021
+0800                    .equ snk_score,         $022
+0800                    .equ snk_running,       $023
+0800                    .equ bcd_hi,            $030
+0800                    .equ bcd_lo,            $031
+0800                    .equ bcd_cd,            $032
+0800                    .equ str_menu,          $c00
+0800                    .equ str_play,          $c12
+0800                    .equ str_info,          $c24
+0800                    .equ str_shutdown,      $c36
+0800                    .equ str_score,         $c48
+0800                    .equ str_paused,        $c5a
+0800                    .equ str_gameover,      $c6c
+0800                    .equ str_restart,       $c7e
+0800                    .equ str_exit,          $c90
+0800                    .equ str_info_cpu,      $ca2
+0800                    .equ str_info_ram,      $cc4
+0800                    .equ str_info_dls,      $d00
+0800                    .equ str_info_author,   $d22
+0800                    .equ str_info_rom,      $d44
+0800                    .equ data_logo,         $e00
+0800                    .equ white,             %11111111
+0800                    .equ blue,              %10000000
+0800                    .equ cyan,              %11100000
+0800                    .equ green,             %00110011
+0800                    .equ red,               %00000110
+0800                    .equ key_w,             %00000001
+0800                    .equ key_a,             %00000010
+0800                    .equ key_s,             %00000100
+0800                    .equ key_d,             %00001000
+0800                    .equ key_q,             %00010000
+0800                    .equ key_e,             %00100000
+0800                    .org $800
+0800                    INIT: 
+0800  0B                cli
+0801  0D                cls
+0802  7C C0             lda #%11000000
+0804  19                out
+0805  7C 06             lda #$06
+0807  60 03             sta ptr_pixel+1
+0809  4A 1A             jsr logo
+080B  7C 0C             lda #>str_menu
+080D  60 05             sta ptr_cursor+1
+080F  7C 00             lda #0
+0811  60 19             sta sys_item
+0813  60 18             sta sys_key
+0815  18                in
+0816                    MENU: 
+0816  7C 00             lda #<str_menu
+0818  60 04             sta ptr_cursor
+081A  4A 10             jsr print
+081C  70 19             lda sys_item
+081E  40 56             jmp menu_update
+0820                    MENU_LOOP: 
+0820  0A                sei
+0821  0B                cli
+0822  70 18             lda sys_key
+0824  30 20             jz menu_loop
+0826  1A                psh
+0827  7C 00             lda #0
+0829  60 18             sta sys_key
+082B  1B                pop
+082C  FC 02             cmp #key_a
+082E  30 3A             jz menu_left
+0830  FC 08             cmp #key_d
+0832  30 41             jz menu_right
+0834  FC 10             cmp #key_q
+0836  30 48             jz menu_click
+0838  40 20             jmp menu_loop
+083A                    MENU_LEFT: 
+083A  70 19             lda sys_item
+083C  11                dec
+083D  60 19             sta sys_item
+083F  40 56             jmp menu_update
+0841                    MENU_RIGHT: 
+0841  70 19             lda sys_item
+0843  10                inc
+0844  60 19             sta sys_item
+0846  40 56             jmp menu_update
+0848                    MENU_CLICK: 
+0848  70 19             lda sys_item
+084A  30 B7             jz snake
+084C  FC 01             cmp #1
+084E  30 7B             jz info
+0850  FC 02             cmp #2
+0852  30 76             jz shutdown
+0854  40 20             jmp menu_loop
+0856                    MENU_UPDATE: 
+0856  30 66             jz menu_print_snake
+0858  FC 01             cmp #1
+085A  30 6A             jz menu_print_info
+085C  FC 02             cmp #2
+085E  30 6E             jz menu_print_shutdown
+0860  7C 00             lda #0
+0862  60 19             sta sys_item
+0864  40 56             jmp menu_update
+0866                    MENU_PRINT_SNAKE: 
+0866  7C 12             lda #<str_play
+0868  40 70             jmp menu_print
+086A                    MENU_PRINT_INFO: 
+086A  7C 24             lda #<str_info
+086C  40 70             jmp menu_print
+086E                    MENU_PRINT_SHUTDOWN: 
+086E  7C 36             lda #<str_shutdown
+0870                    MENU_PRINT: 
+0870  60 04             sta ptr_cursor
+0872  4A 10             jsr print
+0874  40 20             jmp menu_loop
+0876                    SHUTDOWN: 
+0876  7C C0             lda #%11000000
+0878  19                out
+0879  0D                cls
+087A  0F                hlt
+087B                    INFO: 
+087B  7C A2             lda #<str_info_cpu
+087D  60 04             sta ptr_cursor
+087F  4A 10             jsr print
+0881  7C 18             lda #24
+0883  49 F5             jsr long_delay
+0885  7C C4             lda #<str_info_ram
+0887  60 04             sta ptr_cursor
+0889  4A 10             jsr print
+088B  7C 18             lda #24
+088D  49 F5             jsr long_delay
+088F  7C 0D             lda #>str_info_dls ; strings on next page
+0891  60 05             sta ptr_cursor+1
+0893  7C 00             lda #<str_info_dls
+0895  60 04             sta ptr_cursor
+0897  4A 10             jsr print
+0899  7C 18             lda #24
+089B  49 F5             jsr long_delay
+089D  7C 22             lda #<str_info_author
+089F  60 04             sta ptr_cursor
+08A1  4A 10             jsr print
+08A3  7C 18             lda #24
+08A5  49 F5             jsr long_delay
+08A7  7C 44             lda #<str_info_rom
+08A9  60 04             sta ptr_cursor
+08AB  4A 10             jsr print
+08AD  7C 18             lda #24
+08AF  49 F5             jsr long_delay
+08B1  7C 0C             lda #>str_info_cpu ; back to first strings page
+08B3  60 05             sta ptr_cursor+1
+08B5  40 16             jmp menu
+08B7                    SNAKE: 
+08B7  0D                cls
+08B8  7C FF             lda #$ff
+08BA  60 22             sta snk_score
+08BC  7C 05             lda #$05
+08BE  60 11             sta idx_tail+1
+08C0  60 13             sta idx_head+1
+08C2  7C 00             lda #0
+08C4  60 10             sta idx_tail
+08C6  7C 01             lda #1
+08C8  60 12             sta idx_head
+08CA  60 20             sta snk_direction
+08CC  7C 77             lda #$77
+08CE  68 10             sta [idx_tail]
+08D0  7C 78             lda #$78
+08D2  68 12             sta [idx_head]
+08D4  7C 79             lda #$79
+08D6  60 21             sta snk_apple_pos
+08D8  7C 48             lda #<str_score
+08DA  60 04             sta ptr_cursor
+08DC  4A 10             jsr print
+08DE                    SNAKE_LOOP: 
+08DE  0A                sei
+08DF  0B                cli
+08E0  70 18             lda sys_key
+08E2  30 F8             jz snake_continue
+08E4  FC 01             cmp #key_w
+08E6  31 34             jz snake_up
+08E8  FC 02             cmp #key_a
+08EA  31 3A             jz snake_left
+08EC  FC 04             cmp #key_s
+08EE  31 40             jz snake_down
+08F0  FC 08             cmp #key_d
+08F2  31 46             jz snake_right
+08F4  FC 20             cmp #key_e
+08F6  31 4C             jz snake_pause
+08F8                    SNAKE_CONTINUE: 
+08F8  7C 00             lda #0
+08FA  60 18             sta sys_key
+08FC  78 10             lda [idx_tail] ; load tail address
+08FE  60 02             sta ptr_pixel ; store tail address in pixel pointer
+0900  7C 00             lda #0
+0902  68 02             sta [ptr_pixel] ; erase pixel
+0904  68 10             sta [idx_tail] ; erase tail address in buffer
+0906  50 10             inp idx_tail ; increment tail pointer
+0908                    SNAKE_DRAW: 
+0908  78 12             lda [idx_head] ; load head address
+090A  80 20             add snk_direction ; add direction
+090C  50 12             inp idx_head ; increment head pointer
+090E  68 12             sta [idx_head] ; store new head address
+0910  60 02             sta ptr_pixel
+0912  F0 21             cmp snk_apple_pos ; if new head address equals apple pos
+0914  31 26             jz snake_eat
+0916  7C 33             lda #green
+0918  F8 02             cmp [ptr_pixel] ; check collision with self
+091A  31 84             jz game_over
+091C  68 02             sta [ptr_pixel] ; draw new head
+091E  7C 80             lda #$80
+0920  A0 22             sub snk_score
+0922  4A 0B             jsr delay
+0924  40 DE             jmp snake_loop
+0926                    SNAKE_EAT: 
+0926  7C 33             lda #green
+0928  68 02             sta [ptr_pixel] ; draw new head
+092A  49 74             jsr apple_rnd
+092C  50 22             inp snk_score
+092E  70 22             lda snk_score
+0930  4A 37             jsr bcd
+0932  41 08             jmp snake_draw
+0934                    SNAKE_UP: 
+0934  7C 10             lda #$10
+0936  60 20             sta snk_direction
+0938  40 F8             jmp snake_continue
+093A                    SNAKE_LEFT: 
+093A  7C FF             lda #$FF
+093C  60 20             sta snk_direction
+093E  40 F8             jmp snake_continue
+0940                    SNAKE_DOWN: 
+0940  7C F0             lda #$F0
+0942  60 20             sta snk_direction
+0944  40 F8             jmp snake_continue
+0946                    SNAKE_RIGHT: 
+0946  7C 01             lda #$01
+0948  60 20             sta snk_direction
+094A  40 F8             jmp snake_continue
+094C                    SNAKE_PAUSE: 
+094C  7C 00             lda #0
+094E  60 18             sta sys_key
+0950  7C 5A             lda #<str_paused
+0952  60 04             sta ptr_cursor
+0954  4A 10             jsr print
+0956                    SNAKE_PAUSE_LOOP: 
+0956  0A                sei
+0957  0B                cli
+0958  70 18             lda sys_key
+095A  31 56             jz snake_pause_loop
+095C  1A                psh
+095D  7C 00             lda #0
+095F  60 18             sta sys_key
+0961  1B                pop
+0962  FC 20             cmp #key_e
+0964  31 68             jz snake_resume
+0966  41 56             jmp snake_pause_loop
+0968                    SNAKE_RESUME: 
+0968  7C 48             lda #<str_score
+096A  60 04             sta ptr_cursor
+096C  4A 10             jsr print
+096E  70 22             lda snk_score
+0970  4A 37             jsr bcd
+0972  40 DE             jmp snake_loop
+0974                    APPLE_RND: 
+0974  17                rnd
+0975  60 21             sta snk_apple_pos
+0977  60 02             sta ptr_pixel
+0979  78 02             lda [ptr_pixel]
+097B  31 7F             jz apple_draw
+097D  41 74             jmp apple_rnd
+097F                    APPLE_DRAW: 
+097F  7C 06             lda #red
+0981  68 02             sta [ptr_pixel]
+0983  1C                ret
+0984                    GAME_OVER: 
+0984  7C 6C             lda #<str_gameover
+0986  60 04             sta ptr_cursor
+0988  4A 10             jsr print
+098A  7C 08             lda #8
+098C  49 F5             jsr long_delay
+098E  7C 48             lda #<str_score
+0990  60 04             sta ptr_cursor
+0992  4A 10             jsr print
+0994  70 22             lda snk_score
+0996  4A 37             jsr bcd
+0998  7C 08             lda #8
+099A  49 F5             jsr long_delay
+099C  7C 00             lda #0
+099E  60 19             sta sys_item
+09A0  60 18             sta sys_key
+09A2  18                in
+09A3  41 D7             jmp gmov_update
+09A5                    GMOV_LOOP: 
+09A5  0A                sei
+09A6  0B                cli
+09A7  70 18             lda sys_key
+09A9  31 A5             jz gmov_loop
+09AB  1A                psh
+09AC  7C 00             lda #0
+09AE  60 18             sta sys_key
+09B0  1B                pop
+09B1  FC 02             cmp #key_a
+09B3  31 BF             jz gmov_left
+09B5  FC 08             cmp #key_d
+09B7  31 C6             jz gmov_right
+09B9  FC 10             cmp #key_q
+09BB  31 CD             jz gmov_click
+09BD  41 A5             jmp gmov_loop
+09BF                    GMOV_LEFT: 
+09BF  70 19             lda sys_item
+09C1  11                dec
+09C2  60 19             sta sys_item
+09C4  41 D7             jmp gmov_update
+09C6                    GMOV_RIGHT: 
+09C6  70 19             lda sys_item
+09C8  10                inc
+09C9  60 19             sta sys_item
+09CB  41 D7             jmp gmov_update
+09CD                    GMOV_CLICK: 
+09CD  70 19             lda sys_item
+09CF  30 B7             jz snake
+09D1  FC 01             cmp #1
+09D3  31 EF             jz gmov_exit
+09D5  41 A5             jmp gmov_loop
+09D7                    GMOV_UPDATE: 
+09D7  31 E3             jz gmov_print_restart
+09D9  FC 01             cmp #1
+09DB  31 E7             jz gmov_print_exit
+09DD  7C 00             lda #0
+09DF  60 19             sta sys_item
+09E1  41 D7             jmp gmov_update
+09E3                    GMOV_PRINT_RESTART: 
+09E3  7C 7E             lda #<str_restart
+09E5  41 E9             jmp gmov_print
+09E7                    GMOV_PRINT_EXIT: 
+09E7  7C 90             lda #<str_exit
+09E9                    GMOV_PRINT: 
+09E9  60 04             sta ptr_cursor
+09EB  4A 10             jsr print
+09ED  41 A5             jmp gmov_loop
+09EF                    GMOV_EXIT: 
+09EF  7C 00             lda #0
+09F1  60 19             sta sys_item
+09F3  40 16             jmp menu
+09F5                    LONG_DELAY: 
+09F5  11                dec
+09F6  32 19             jz done
+09F8  1A                psh
+09F9  7C 80             lda #$80
+09FB  4A 0B             jsr delay
+09FD  70 18             lda sys_key
+09FF  32 08             jz long_delay_next
+0A01  7C 00             lda #0
+0A03  60 18             sta sys_key
+0A05  1B                pop
+0A06  42 19             jmp done
+0A08                    LONG_DELAY_NEXT: 
+0A08  1B                pop
+0A09  41 F5             jmp long_delay
+0A0B                    DELAY: 
+0A0B  11                dec
+0A0C  32 19             jz done
+0A0E  42 0B             jmp delay
+0A10                    PRINT: 
+0A10  78 04             lda [ptr_cursor]
+0A12  32 19             jz done
+0A14  19                out
+0A15  50 04             inp ptr_cursor
+0A17  42 10             jmp print
+0A19                    DONE: 
+0A19  1C                ret
+0A1A                    LOGO: 
+0A1A  7C 50             lda #$50
+0A1C  60 02             sta ptr_pixel
+0A1E  7C 0E             lda #>data_logo
+0A20  60 01             sta ptr_data+1
+0A22  7C 00             lda #<data_logo
+0A24  60 00             sta ptr_data
+0A26                    LOGO_LOOP: 
+0A26  78 00             lda [ptr_data]
+0A28  68 02             sta [ptr_pixel]
+0A2A  50 02             inp ptr_pixel
+0A2C  70 00             lda ptr_data
+0A2E  10                inc
+0A2F  FC 60             cmp #$60
+0A31  32 19             jz done
+0A33  60 00             sta ptr_data
+0A35  42 26             jmp logo_loop
+0A37                    BCD: 
+0A37  1A                psh
+0A38  7C 8A             lda #%10001010
+0A3A  19                out
+0A3B  7C 00             lda #0
+0A3D  60 30             sta bcd_hi
+0A3F  60 31             sta bcd_lo
+0A41  7C F8             lda #$f8
+0A43  60 32             sta bcd_cd
+0A45  42 67             jmp bcd_shift
+0A47                    BCD_LOOP: 
+0A47  70 31             lda bcd_lo
+0A49  CC 0F             and #$0F
+0A4B  FC 05             cmp #$05
+0A4D  22 51             jc bcd_units_add3
+0A4F  42 57             jmp bcd_tens_check
+0A51                    BCD_UNITS_ADD3: 
+0A51  70 31             lda bcd_lo
+0A53  8C 03             add #$03
+0A55  60 31             sta bcd_lo
+0A57                    BCD_TENS_CHECK: 
+0A57  70 31             lda bcd_lo
+0A59  CC F0             and #$F0
+0A5B  FC 50             cmp #$50
+0A5D  22 61             jc bcd_tens_add3
+0A5F  42 67             jmp bcd_shift
+0A61                    BCD_TENS_ADD3: 
+0A61  70 31             lda bcd_lo
+0A63  8C 30             add #$30
+0A65  60 31             sta bcd_lo
+0A67                    BCD_SHIFT: 
+0A67  1F                clc
+0A68  1B                pop
+0A69  12                shl
+0A6A  1A                psh
+0A6B  70 31             lda bcd_lo
+0A6D  12                shl
+0A6E  60 31             sta bcd_lo
+0A70  70 30             lda bcd_hi
+0A72  12                shl
+0A73  CC 0F             and #$0F
+0A75  60 30             sta bcd_hi
+0A77  50 32             inp bcd_cd
+0A79  70 32             lda bcd_cd
+0A7B  32 7F             jz bcd_print
+0A7D  42 47             jmp bcd_loop
+0A7F                    BCD_PRINT: 
+0A7F  70 30             lda bcd_hi
+0A81  32 88             jz bcd_no_hundreds
+0A83  8C 30             add #$30
+0A85  19                out
+0A86  42 97             jmp bcd_print_tens
+0A88                    BCD_NO_HUNDREDS: 
+0A88  70 31             lda bcd_lo
+0A8A  15                ror
+0A8B  15                ror
+0A8C  15                ror
+0A8D  15                ror
+0A8E  CC 0F             and #$0F
+0A90  32 A2             jz bcd_print_units
+0A92  8C 30             add #$30
+0A94  19                out
+0A95  42 A2             jmp bcd_print_units
+0A97                    BCD_PRINT_TENS: 
+0A97  70 31             lda bcd_lo
+0A99  15                ror
+0A9A  15                ror
+0A9B  15                ror
+0A9C  15                ror
+0A9D  CC 0F             and #$0F
+0A9F  8C 30             add #$30
+0AA1  19                out
+0AA2                    BCD_PRINT_UNITS: 
+0AA2  70 31             lda bcd_lo
+0AA4  CC 0F             and #$0F
+0AA6  8C 30             add #$30
+0AA8  19                out
+0AA9  1B                pop
+0AAA  1C                ret
+0AAB                    ISR: ; interrupt service routine
+0AAB  1A                psh
+0AAC  18                in
+0AAD  60 18             sta sys_key
+0AAF  1B                pop
+0AB0  1D                rti
+0C00                    .org str_menu
+0C00  C0 20 20 20 20 20 20 4D 45 4E 55 20 20 20 20 20 20 00 .byte %11000000, "      MENU      ", 0
+0C12                    .org str_play
+0C12  90 3C 20 20 50 6C 61 79 20 53 6E 61 6B 65 20 20 3E 00 .byte %10010000, "<  Play Snake  >", 0
+0C24                    .org str_info
+0C24  90 3C 20 20 20 20 20 49 6E 66 6F 20 20 20 20 20 3E 00 .byte %10010000, "<     Info     >", 0
+0C36                    .org str_shutdown
+0C36  90 3C 20 20 20 53 68 75 74 64 6F 77 6E 20 20 20 3E 00 .byte %10010000, "<   Shutdown   >", 0
+0C48                    .org str_score
+0C48  C3 53 63 6F 72 65 3A 20 00 .byte %11000011, "Score: ", 0
+0C5A                    .org str_paused
+0C5A  C0 20 20 20 20 20 50 61 75 73 65 64 20 20 20 20 20 00 .byte %11000000, "     Paused     ", 0
+0C6C                    .org str_gameover
+0C6C  C0 20 20 20 47 41 4D 45 20 20 4F 56 45 52 20 20 20 00 .byte %11000000, "   GAME  OVER   ", 0
+0C7E                    .org str_restart
+0C7E  90 3C 20 20 50 6C 61 79 20 61 67 61 69 6E 20 20 3E 00 .byte %10010000, "<  Play again  >", 0
+0C90                    .org str_exit
+0C90  90 3C 20 20 20 20 20 45 78 69 74 20 20 20 20 20 3E 00 .byte %10010000, "<     Exit     >", 0
+0CA2                    .org str_info_cpu
+0CA2  C0 20 31 32 64 78 38 20 43 4F 4D 50 55 54 45 52 20 20 20 43 50 55 3A 20 31 32 30 38 2D 44 31 20 20 00 .byte %11000000, " 12dx8 COMPUTER ", "  CPU: 1208-D1  ", 0
+0CC4                    .org str_info_ram
+0CC4  C0 20 20 20 52 41 4D 20 3A 20 32 4B 69 42 20 20 20 20 20 20 52 4F 4D 20 3A 20 32 4B 69 42 20 20 20 00 .byte %11000000, "   RAM : 2KiB   ", "   ROM : 2KiB   ", 0
+0D00                    .org str_info_dls
+0D00  C0 4D 61 64 65 20 69 6E 20 20 44 69 67 69 74 61 6C 20 20 20 4C 6F 67 69 63 20 20 53 69 6D 20 20 20 00 .byte %11000000, "Made in  Digital", "   Logic  Sim   ", 0
+0D22                    .org str_info_author
+0D22  C0 53 65 62 61 73 74 69 61 6E 20 4C 61 67 75 65 20 20 50 65 69 67 6E 65 4E 61 70 70 65 39 35 39 39 00 .byte %11000000, "Sebastian Lague ", " PeigneNappe9599", 0
+0D44                    .org str_info_rom
+0D44  C0 64 65 6D 6F 2E 62 69 6E 20 20 20 30 2E 32 2E 33 32 30 32 36 2D 31 32 2D 30 36 20 32 31 3A 32 33 00 .byte %11000000, "demo.bin   0.2.3", "2026-12-06 21:23", 0
+0E00                    .org data_logo
+0E00  80 80 80 E0 E0 80 80 00 E0 E0 E0 00 00 80 80 00 FF FF FF FF FF FF FF E0 FF FF FF E0 80 FF FF 80 00 FF 00 FF 80 80 00 FF 00 00 00 FF FF 80 80 FF 80 FF 00 00 FF FF 80 FF 00 00 00 FF 80 FF FF 80 FF FF 00 80 80 80 FF FF E0 E0 E0 FF FF 80 80 FF 00 FF 00 FF FF FF 00 00 FF FF FF 00 00 FF FF 00 .byte blue, blue, blue, cyan, cyan, blue, blue, 0, cyan, cyan, cyan, 0, 0, blue, blue, 0, white, white, white, white, white, white, white, cyan, white, white, white, cyan, blue, white, white, blue, 0, white, 0, white, blue, blue, 0, white, 0, 0, 0, white, white, blue, blue, white, blue, white, 0, 0, white, white, blue, white, 0, 0, 0, white, blue, white, white, blue, white, white, 0, blue, blue, blue, white, white, cyan, cyan, cyan, white, white, blue, blue, white, 0, white, 0, white, white, white, 0, 0, white, white, white, 0, 0, white, white, 0
+0FFE                    .org $ffe
+0FFE  42 AB             jmp isr

@@ -3,37 +3,40 @@
 .equ ptr_pixel,         $002
 .equ ptr_cursor,        $004
 
-.equ idx_tail,          $020
-.equ idx_head,          $022
+.equ idx_tail,          $010
+.equ idx_head,          $012
 
 ; variables
-.equ sys_key,           $040
-.equ sys_item,          $041
+.equ sys_key,           $018
+.equ sys_item,          $019
 
-.equ snk_direction,     $048
-.equ snk_apple_pos,     $049
-.equ snk_score,         $04a
-.equ snk_running,       $04b
+.equ snk_direction,     $020
+.equ snk_apple_pos,     $021
+.equ snk_score,         $022
+.equ snk_running,       $023
 
-.equ bcd_hi,            $050
-.equ bcd_lo,            $051
-.equ bcd_cd,            $052
+.equ bcd_hi,            $030
+.equ bcd_lo,            $031
+.equ bcd_cd,            $032
 
 ; strings addresses
 .equ str_menu,          $c00
 .equ str_play,          $c12
 .equ str_info,          $c24
 .equ str_shutdown,      $c36
-.equ str_paused,        $c48
-.equ str_gameover,      $c5a
-.equ str_restart,       $c6c
-.equ str_exit,          $c7e
-.equ str_info_cpu,      $c90
-.equ str_info_rom,      $cb2
-.equ str_score,         $cd4
+.equ str_score,         $c48
+.equ str_paused,        $c5a
+.equ str_gameover,      $c6c
+.equ str_restart,       $c7e
+.equ str_exit,          $c90
+.equ str_info_cpu,      $ca2
+.equ str_info_ram,      $cc4
+.equ str_info_dls,      $d00
+.equ str_info_author,   $d22
+.equ str_info_rom,      $d44
 
 ; data
-.equ data_logo,         $d00
+.equ data_logo,         $e00
 
 ; colors
 .equ white,             %11111111
@@ -105,6 +108,7 @@ menu_right:
     sta sys_item
     jmp menu_update
 menu_click:
+    ; cli
     lda sys_item
     jz snake
     cmp #1
@@ -144,14 +148,37 @@ info:
     lda #<str_info_cpu
     sta ptr_cursor
     jsr print
-    lda #3
+    lda #24
+    jsr long_delay
+    lda #<str_info_ram
+    sta ptr_cursor
+    jsr print
+    lda #24
+    jsr long_delay
+
+    lda #>str_info_dls ; strings on next page
+    sta ptr_cursor+1
+
+    lda #<str_info_dls
+    sta ptr_cursor
+    jsr print
+    lda #24
+    jsr long_delay
+    lda #<str_info_author
+    sta ptr_cursor
+    jsr print
+    lda #24
     jsr long_delay
     lda #<str_info_rom
     sta ptr_cursor
     jsr print
-    lda #3
+    lda #24
     jsr long_delay
-    in
+
+    lda #>str_info_cpu ; back to first strings page
+    sta ptr_cursor+1
+
+    ;in
     jmp menu
 
 
@@ -218,7 +245,7 @@ snake_draw:
     jz game_over
     sta [ptr_pixel] ; draw new head
 
-    lda #80
+    lda #$80
     sub snk_score
     jsr delay
 
@@ -292,14 +319,14 @@ game_over:
     lda #<str_gameover
     sta ptr_cursor
     jsr print
-    lda #3
+    lda #8
     jsr long_delay
     lda #<str_score
     sta ptr_cursor
     jsr print
     lda snk_score
     jsr bcd
-    lda #3
+    lda #8
     jsr long_delay
     lda #0
     sta sys_item
@@ -364,8 +391,15 @@ long_delay:
     dec
     jz done
     psh
-    lda #0
+    lda #$80
     jsr delay
+    lda sys_key
+    jz long_delay_next
+    lda #0
+    sta sys_key
+    pop
+    jmp done
+long_delay_next:
     pop
     jmp long_delay
 
@@ -513,6 +547,9 @@ isr: ; interrupt service routine
 .org str_shutdown
     .byte %10010000, "<   Shutdown   >", 0
 
+.org str_score
+    .byte %11000011, "Score: ", 0
+
 .org str_paused
     .byte %11000000, "     Paused     ", 0
 
@@ -526,13 +563,19 @@ isr: ; interrupt service routine
     .byte %10010000, "<     Exit     >", 0
 
 .org str_info_cpu
-    .byte %11000000, "1208-C7 made by ", " PeigneNappe9599", 0
+    .byte %11000000, " 12dx8 COMPUTER ", "  CPU: 1208-D1  ", 0
+
+.org str_info_ram
+    .byte %11000000, "   RAM : 2KiB   ", "   ROM : 2KiB   ", 0
+
+.org str_info_dls
+    .byte %11000000, "Made in  Digital", "   Logic  Sim   ", 0
+
+.org str_info_author
+    .byte %11000000, "Sebastian Lague ", " PeigneNappe9599", 0
 
 .org str_info_rom
-    .byte %11000000, "menu.rom   0.1.8", "2026-12-02 00:03", 0
-
-.org str_score
-    .byte %11000011, "Score: ", 0
+    .byte %11000000, "demo.bin   0.2.3", "2026-12-06 21:23", 0
 
 .org data_logo
     .byte blue, blue, blue, cyan, cyan, blue, blue, 0, cyan, cyan, cyan, 0, 0, blue, blue, 0, white, white, white, white, white, white, white, cyan, white, white, white, cyan, blue, white, white, blue, 0, white, 0, white, blue, blue, 0, white, 0, 0, 0, white, white, blue, blue, white, blue, white, 0, 0, white, white, blue, white, 0, 0, 0, white, blue, white, white, blue, white, white, 0, blue, blue, blue, white, white, cyan, cyan, cyan, white, white, blue, blue, white, 0, white, 0, white, white, white, 0, 0, white, white, white, 0, 0, white, white, 0

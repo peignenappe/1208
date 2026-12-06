@@ -1,6 +1,4 @@
 assembler/__pycache__
-chip/*
-docs/*
-programs/*
-!programs/menu
 rom_prog/__pycache__
+programs/*
+!programs/demo

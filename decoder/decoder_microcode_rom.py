@@ -35,19 +35,20 @@ WR_MAR = ["WR_MAR_H", "WR_MAR_L"]
 
 # Instruction code -> step -> active control-line names, in ROM A opcode order.
 # Step 0 fetches the instruction; RST resets the step counter.
+# Added RD_MAR and RD_MEM at steps where no soucres where selected cause DLS doesn't like high-z state
 
 INSTRUCTION_STEPS = {
     0b00000: {  # NOP
         0: FETCH,
-        1: ["RSTC"]
+        1: ["RD_MAR", "RD_MEM", "RSTC"]  # ajout RD_MAR et RD_MEM
     },
     0b00001: {  # SEI
         0: FETCH,
-        1: ["SET_IE", "RSTC"]
+        1: ["RD_MAR", "RD_MEM", "SET_IE", "RSTC"]  # ajout RD_MAR et RD_MEM
     },
     0b00010: {  # CLI
         0: FETCH,
-        1: ["CLR_IE", "RSTC"]
+        1: ["RD_MAR", "RD_MEM", "CLR_IE", "RSTC"]  # ajout RD_MAR et RD_MEM
     },
     0b00011: {  # TBA
         0: FETCH,
@@ -55,27 +56,27 @@ INSTRUCTION_STEPS = {
     },
     0b00100: {  # CLS
         0: FETCH,
-        1: ["CLS", "RSTC"]
+        1: ["RD_MAR", "RD_MEM", "CLS", "RSTC"]  # ajout RD_MAR et RD_MEM
     },
     0b00101: {  # RST
         0: FETCH,
-        1: ["RST", "RSTC"]
+        1: ["RD_MAR", "RD_MEM", "RST", "RSTC"]  # ajout RD_MAR et RD_MEM
     },
     0b00110: {  # HLT
         0: FETCH,
-        1: ["HLT", "RSTC"]
+        1: ["RD_MAR", "RD_MEM", "HLT", "RSTC"]  # ajout RD_MAR et RD_MEM
     },
     0b00111: {  # ALU 1
         0: FETCH,
-        1: ["RD_ALU", "WR_ACC", "UPD_C", "UPD_NZ", "RSTC"]
+        1: ["RD_MAR", "RD_ALU", "WR_ACC", "UPD_C", "UPD_NZ", "RSTC"]  # ajout RD_MAR
     },
     0b01000: {  # IN
         0: FETCH,
-        1: ["RD_IN", "WR_ACC", "UPD_NZ", "RSTC"]
+        1: ["RD_MAR", "RD_IN", "WR_ACC", "UPD_NZ", "RSTC"]  # ajout RD_MAR
     },
     0b01001: {  # OUT
         0: FETCH,
-        1: ["RD_ACC", "WR_OUT", "RSTC"]
+        1: ["RD_MAR", "RD_ACC", "WR_OUT", "RSTC"]  # ajout RD_MAR
     },
     0b01010: {  # PSH
         0: FETCH,
@@ -92,11 +93,11 @@ INSTRUCTION_STEPS = {
     },
     0b01101: {  # SEC
         0: FETCH,
-        1: ["SET_C", "RSTC"]
+        1: ["RD_MAR", "RD_MEM", "SET_C", "RSTC"]  # ajout RD_MAR et RD_MEM
     },
     0b01110: {  # CLC
         0: FETCH,
-        1: ["UPD_C", "RSTC"]
+        1: ["RD_MAR", "RD_MEM", "UPD_C", "RSTC"]  # ajout RD_MAR et RD_MEM
     },
     0b01111: {  # JMP (conditional variants are resolved before ROM B)
         0: FETCH,
@@ -107,7 +108,7 @@ INSTRUCTION_STEPS = {
         1: RD_PC + ["RD_MEM", "WR_TMP", "INC_PC"],
         2: ["INC_SP", "RD_PC_L", "WR_MEM"],
         3: ["INC_SP", "RD_PC_H", "WR_MEM"],
-        4: ["RD_TMP"] + WR_PC + ["RSTC"],
+        4: ["RD_MAR", "RD_TMP"] + WR_PC + ["RSTC"],  # ajout RD_MAR
     },
     0b10001: {  # INP [abs10]
         0: FETCH,
@@ -116,7 +117,7 @@ INSTRUCTION_STEPS = {
     },
     0b10010: {  # DEP [abs10]
         0: FETCH,
-        1: ["RSTC"],
+        1: ["RD_MAR", "RD_MEM", "RSTC"],  # ajout RD_MAR et RD_MEM
     },
     0b10011: {  # STA [abs]
         0: FETCH,
@@ -128,7 +129,7 @@ INSTRUCTION_STEPS = {
         1: RD_PC + ["RD_MEM"] + WR_MAR + ["INC_PC"],
         2: ["RD_MAR", "RD_MEM", "WR_TMP", "INC_MAR"],
         3: ["RD_MAR", "RD_MEM", "WR_MAR_H"],
-        4: ["RD_TMP", "WR_MAR_L"],
+        4: ["RD_MAR", "RD_TMP", "WR_MAR_L"],  # ajout RD_MAR
         5: ["RD_MAR", "RD_ACC", "WR_MEM", "RSTC"],
     },
     0b10101: {  # LDA [abs]
@@ -141,7 +142,7 @@ INSTRUCTION_STEPS = {
         1: RD_PC + ["RD_MEM"] + WR_MAR + ["INC_PC"],
         2: ["RD_MAR", "RD_MEM", "WR_TMP", "INC_MAR"],
         3: ["RD_MAR", "RD_MEM", "WR_MAR_H"],
-        4: ["RD_TMP", "WR_MAR_L"],
+        4: ["RD_MAR", "RD_TMP", "WR_MAR_L"],  # ajout RD_MAR
         5: ["RD_MAR", "RD_MEM", "WR_ACC", "UPD_NZ", "RSTC"],
     },
     0b10111: {  # LDA #imm
@@ -152,50 +153,50 @@ INSTRUCTION_STEPS = {
         0: FETCH,
         1: RD_PC + ["RD_MEM"] + WR_MAR + ["INC_PC"],
         2: ["RD_MAR", "RD_MEM", "WR_TMP"],
-        3: ["RD_ALU", "WR_ACC", "UPD_C", "UPD_NZ", "RSTC"],
+        3: ["RD_MAR", "RD_ALU", "WR_ACC", "UPD_C", "UPD_NZ", "RSTC"],  # ajout RD_MAR
     },
     0b11001: {  # ALU 2 [ptr]
         0: FETCH,
         1: RD_PC + ["RD_MEM"] + WR_MAR + ["INC_PC"],
         2: ["RD_MAR", "RD_MEM", "WR_TMP", "INC_MAR"],
         3: ["RD_MAR", "RD_MEM", "WR_MAR_H"],
-        4: ["RD_TMP", "WR_MAR_L"],
+        4: ["RD_MAR", "RD_TMP", "WR_MAR_L"],  # ajout RD_MAR
         5: ["RD_MAR", "RD_MEM", "WR_TMP"],
-        6: ["RD_ALU", "WR_ACC", "UPD_C", "UPD_NZ", "RSTC"],
+        6: ["RD_MAR", "RD_ALU", "WR_ACC", "UPD_C", "UPD_NZ", "RSTC"],  # ajout RD_MAR
     },
     0b11010: {  # ALU 2 #imm
         0: FETCH,
         1: RD_PC + ["RD_MEM", "WR_TMP", "INC_PC"],
-        2: ["RD_ALU", "WR_ACC", "UPD_C", "UPD_NZ", "RSTC"],
+        2: ["RD_MAR", "RD_ALU", "WR_ACC", "UPD_C", "UPD_NZ", "RSTC"],  # ajout RD_MAR
     },
     0b11011: {  # CMP [abs]
         0: FETCH,
         1: RD_PC + ["RD_MEM"] + WR_MAR + ["INC_PC"],
         2: ["RD_MAR", "RD_MEM", "WR_TMP"],
-        3: ["RD_ALU", "UPD_C", "UPD_NZ", "RSTC"],
+        3: ["RD_MAR", "RD_ALU", "UPD_C", "UPD_NZ", "RSTC"],  # ajout RD_MAR
     },
     0b11100: {  # CMP [ptr]
         0: FETCH,
         1: RD_PC + ["RD_MEM"] + WR_MAR + ["INC_PC"],
         2: ["RD_MAR", "RD_MEM", "WR_TMP", "INC_MAR"],
         3: ["RD_MAR", "RD_MEM", "WR_MAR_H"],
-        4: ["RD_TMP", "WR_MAR_L"],
+        4: ["RD_MAR", "RD_TMP", "WR_MAR_L"],  # ajout RD_MAR
         5: ["RD_MAR", "RD_MEM", "WR_TMP"],
-        6: ["RD_ALU", "UPD_C", "UPD_NZ", "RSTC"],
+        6: ["RD_MAR", "RD_ALU", "UPD_C", "UPD_NZ", "RSTC"],  # ajout RD_MAR
     },
     0b11101: {  # CMP #imm
         0: FETCH,
         1: RD_PC + ["RD_MEM", "WR_TMP", "INC_PC"],
-        2: ["RD_ALU", "UPD_C", "UPD_NZ", "RSTC"],
+        2: ["RD_MAR", "RD_ALU", "UPD_C", "UPD_NZ", "RSTC"],  # ajout RD_MAR
     },
     0b11110: {  # CJS (conditional jump skipped)
         0: FETCH,
-        1: ["INC_PC", "RSTC"]
+        1: ["RD_MAR", "RD_MEM", "INC_PC", "RSTC"]  # ajout RD_MAR et RD_MEM
     },
     0b11111: {  # IRQ
         0: ["INC_SP", "RD_PC_L", "WR_MEM", "CLR_IE"],
         1: ["INC_SP", "RD_PC_H", "WR_MEM"],
-        2: ["WR_VEC", "RSTC"]
+        2: ["RD_MAR", "RD_MEM", "WR_VEC", "RSTC"]  # ajout RD_MAR et RD_MEM
     },
 }
 

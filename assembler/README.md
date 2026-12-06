@@ -3,7 +3,7 @@
 Run from the repository root with:
 
 ```text
-python -m assembler.main program.asm
+python -m assembler.main ./programs/demo/demo.asm
 ```
 
 The assembler writes `program.bin` (exactly 2048 bytes), `program.lst`, and
